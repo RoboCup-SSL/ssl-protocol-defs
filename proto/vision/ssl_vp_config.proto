@@ -60,6 +60,22 @@ message SSL_VPConfigCamera {
   optional float wb_blue = 11 [default = 1.0];
 }
 
+// A camera a VisionProcessor can open. driver, id and device mean the same as in SSL_VPConfigCamera,
+// so they can be copied into a command to select this camera.
+message SSL_VPConfigCameraDevice {
+  optional SSL_VPConfigCameraDriver driver = 1;
+  optional uint32 id = 2;
+  // Most stable name for this camera, e.g. OPENCV /dev/v4l/by-id/..., SPINNAKER serial number.
+  // Unset if the driver doesn't support device yet
+  optional string device = 3;
+  // Vendor and model for display, e.g. "FLIR Blackfly S BFS-U3-16S2C"
+  optional string description = 4;
+  // Other names that open the same camera and can be used as device, most stable first,
+  // e.g. OPENCV /dev/v4l/by-path/... (follows the USB port) and /dev/videoN.
+  // Empty if the camera has only one name.
+  repeated string device_aliases = 5;
+}
+
 message SSL_VPConfigGeometry {
   // Total camera amount over the field
   optional uint32 camera_amount = 1 [default = 1];
@@ -330,6 +346,11 @@ message SSL_VPConfigStatus {
   optional double start_time = 6;
   // The most recent log entries, oldest first.
   repeated SSL_VPConfigLogEntry log = 7;
+
+  // Camera drivers compiled into this VisionProcessor, including DUMMY
+  repeated SSL_VPConfigCameraDriver drivers = 8;
+  // Connected cameras the VisionProcessor can open with these drivers
+  repeated SSL_VPConfigCameraDevice devices = 9;
 }
 
 message SSL_VPConfig {
