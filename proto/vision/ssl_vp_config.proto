@@ -264,4 +264,8 @@ message SSL_VPConfig {
   optional uint32 calibrate_request_seq = 17;
   // Status for announcement messages, doesn't apply to command messages
   optional SSL_VPConfigStatus status = 18;
+
+  // Send detection frames. Disable to take this camera's field segment out of vision while keeping the camera
+  // open and the stream running.
+  optional bool send_detections = 19 [default = true];
 }
