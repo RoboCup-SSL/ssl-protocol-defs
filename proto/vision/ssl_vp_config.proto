@@ -313,6 +313,29 @@ enum SSL_VPConfigLogCode {
   SSL_VP_CONFIG_LOG_CODE_INSTANCE_CONFLICT = 25;
   // Commands for this instance arrive from more than one manager address. The message names the addresses.
   SSL_VP_CONFIG_LOG_CODE_MANAGER_CONFLICT = 26;
+  // The OpenCL device named by opencl_device is not available, the automatic choice is used instead
+  SSL_VP_CONFIG_LOG_CODE_OPENCL_DEVICE_UNAVAILABLE = 27;
+}
+
+enum SSL_VPConfigOpenCLDeviceType {
+  SSL_VP_CONFIG_OPENCL_DEVICE_TYPE_UNKNOWN = 0;
+  // e.g. PoCL's CPU fallback
+  SSL_VP_CONFIG_OPENCL_DEVICE_TYPE_CPU = 1;
+  SSL_VP_CONFIG_OPENCL_DEVICE_TYPE_GPU = 2;
+  SSL_VP_CONFIG_OPENCL_DEVICE_TYPE_ACCELERATOR = 3;
+}
+
+// An OpenCL device a VisionProcessor can process on.
+message SSL_VPConfigOpenCLDevice {
+  // Stable identifier, unique within this VisionProcessor, to use as SSL_VPConfig.opencl_device.
+  // The device UUID if the driver reports one, otherwise "<platform>/<name>".
+  optional string device = 1;
+  // e.g. "Portable Computing Language" (PoCL), "AMD Accelerated Parallel Processing", "NVIDIA CUDA"
+  optional string platform = 2;
+  optional string name = 3;
+  optional SSL_VPConfigOpenCLDeviceType type = 4;
+  // Shares memory with the CPU, e.g. an integrated GPU
+  optional bool integrated = 5;
 }
 
 message SSL_VPConfigLogEntry {
@@ -351,6 +374,11 @@ message SSL_VPConfigStatus {
   repeated SSL_VPConfigCameraDriver drivers = 8;
   // Connected cameras the VisionProcessor can open with these drivers
   repeated SSL_VPConfigCameraDevice devices = 9;
+
+  // OpenCL devices the VisionProcessor can process on
+  repeated SSL_VPConfigOpenCLDevice opencl_devices = 10;
+  // device of the OpenCL device in use.
+  optional string opencl_device = 11;
 }
 
 message SSL_VPConfig {
@@ -395,4 +423,8 @@ message SSL_VPConfig {
 
   // Lowest severity a VisionProcessor puts in status.log. Does not affect VP console output.
   optional SSL_VPConfigLogSeverity log_level = 20 [default = SSL_VP_CONFIG_LOG_SEVERITY_WARNING];
+
+  // OpenCL device to process on, as SSL_VPConfigOpenCLDevice.device.
+  // Unset = automatic choice, preferring GPUs over CPUs. If the device is not available, the automatic choice is used.
+  optional string opencl_device = 21;
 }
