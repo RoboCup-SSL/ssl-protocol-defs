@@ -217,6 +217,104 @@ enum SSL_VPConfigCalibrationState {
   SSL_VP_CONFIG_CALIBRATION_STATE_FAILED = 4;
 }
 
+// In increasing order, so a receiver can filter with severity >= a level.
+enum SSL_VPConfigLogSeverity {
+  SSL_VP_CONFIG_LOG_SEVERITY_UNKNOWN = 0;
+  // Detail for developers, e.g. intermediate calibration results
+  SSL_VP_CONFIG_LOG_SEVERITY_DEBUG = 1;
+  // Normal operation worth noting, e.g. the camera opened or a command was applied
+  SSL_VP_CONFIG_LOG_SEVERITY_INFO = 2;
+  // Degraded but working, e.g. dropped frames or an unsupported camera setting
+  SSL_VP_CONFIG_LOG_SEVERITY_WARNING = 3;
+  // A function failed, e.g. the camera could not be opened or a command was rejected
+  SSL_VP_CONFIG_LOG_SEVERITY_ERROR = 4;
+}
+
+// What a log entry is about. Details are in the entry's message.
+enum SSL_VPConfigLogCode {
+  SSL_VP_CONFIG_LOG_CODE_UNKNOWN = 0;
+
+  // Camera
+  // The configured driver is not compiled into this VisionProcessor
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_DRIVER_UNAVAILABLE = 1;
+  // The configured camera (id or device) is not connected, still waiting for it
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_NOT_FOUND = 2;
+  // The camera was found but could not be opened
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_OPEN_FAILED = 3;
+  // The camera is already used by another program
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_IN_USE = 4;
+  // The camera does not support a configured setting, which is ignored
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_SETTING_UNSUPPORTED = 5;
+  // The camera rejected a configured setting
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_SETTING_FAILED = 6;
+  // The camera uses a different resolution than configured
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_RESOLUTION_MISMATCH = 7;
+  // Reading a frame from the camera failed
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_ACQUIRE_FAILED = 8;
+  // Incomplete or corrupt camera frames were dropped
+  SSL_VP_CONFIG_LOG_CODE_CAMERA_FRAME_DROPPED = 9;
+
+  // Configuration
+  // A received command could not be applied. The entry's revision names the command.
+  SSL_VP_CONFIG_LOG_CODE_CONFIG_REJECTED = 10;
+  // A received value was outside its valid range and was limited to it
+  SSL_VP_CONFIG_LOG_CODE_CONFIG_VALUE_CLAMPED = 11;
+  // The local config file could not be reloaded, the previous values are kept
+  SSL_VP_CONFIG_LOG_CODE_CONFIG_RELOAD_FAILED = 12;
+
+  // Geometry calibration
+  // No field model matched the camera image in this attempt
+  SSL_VP_CONFIG_LOG_CODE_CALIBRATION_FAILED = 13;
+  // geometry.line_corners does not have exactly 4 entries
+  SSL_VP_CONFIG_LOG_CODE_CALIBRATION_LINE_CORNERS_INVALID = 14;
+  // No field geometry received yet, detection is not possible
+  SSL_VP_CONFIG_LOG_CODE_GEOMETRY_MISSING = 15;
+
+  // Processing
+  // More blobs than thresholds.blobs were found in a frame, the rest were ignored
+  SSL_VP_CONFIG_LOG_CODE_BLOB_LIMIT_REACHED = 16;
+  // Processing a frame took longer than the camera frame time
+  SSL_VP_CONFIG_LOG_CODE_FRAME_TIME_OVERRUN = 17;
+
+  // Stream and snapshots
+  // Encoding a stream frame failed
+  SSL_VP_CONFIG_LOG_CODE_STREAM_ENCODER_FAILED = 18;
+  // The selected stream type is not available for the camera's pixel format
+  SSL_VP_CONFIG_LOG_CODE_STREAM_FORMAT_UNSUPPORTED = 19;
+  // Writing a debug image or sample image failed
+  SSL_VP_CONFIG_LOG_CODE_SNAPSHOT_WRITE_FAILED = 20;
+
+  // Network
+  // A UDP socket could not be opened, bound or joined to its multicast group
+  SSL_VP_CONFIG_LOG_CODE_NETWORK_SOCKET_FAILED = 21;
+  // Sending a UDP packet failed
+  SSL_VP_CONFIG_LOG_CODE_NETWORK_SEND_FAILED = 22;
+  // Receiving a UDP packet failed
+  SSL_VP_CONFIG_LOG_CODE_NETWORK_RECV_FAILED = 23;
+  // A large backwards jump of the clock offset to other cameras was suppressed
+  SSL_VP_CONFIG_LOG_CODE_CLOCK_JUMP = 24;
+  // Another VisionProcessor announces the same instance name
+  SSL_VP_CONFIG_LOG_CODE_INSTANCE_CONFLICT = 25;
+  // Commands for this instance arrive from more than one manager address. The message names the addresses.
+  SSL_VP_CONFIG_LOG_CODE_MANAGER_CONFLICT = 26;
+}
+
+message SSL_VPConfigLogEntry {
+  // Increases by one with each new entry since status.start_time.
+  optional uint32 seq = 1;
+  // Unix timestamp in [seconds] of the latest occurrence, on the VisionProcessor's clock.
+  optional double timestamp = 2;
+  optional SSL_VPConfigLogSeverity severity = 3;
+  optional SSL_VPConfigLogCode code = 4;
+  // Times this entry occurred. Consecutive repeats of the same code and message are merged into one entry:
+  // count increases and timestamp moves to the latest occurrence, seq stays the same.
+  optional uint32 count = 5;
+  // Revision of the command that caused this entry, if any (e.g. CONFIG_REJECTED)
+  optional uint32 revision = 6;
+  // Human-readable detail.
+  optional string message = 7;
+}
+
 // State reported by a VisionProcessor. Only set in announcements.
 message SSL_VPConfigStatus {
   optional SSL_VPConfigCameraState camera_state = 1;
@@ -227,6 +325,11 @@ message SSL_VPConfigStatus {
   optional uint32 applied_revision = 4;
   // calibrate_request_seq of the last handled recalibration request. Unset if none has been handled since startup.
   optional uint32 handled_calibrate_request_seq = 5;
+
+  // Unix timestamp in [seconds] at which this VisionProcessor started. Changes on every restart, which restarts log seq.
+  optional double start_time = 6;
+  // The most recent log entries, oldest first.
+  repeated SSL_VPConfigLogEntry log = 7;
 }
 
 message SSL_VPConfig {
@@ -268,4 +371,7 @@ message SSL_VPConfig {
   // Send detection frames. Disable to take this camera's field segment out of vision while keeping the camera
   // open and the stream running.
   optional bool send_detections = 19 [default = true];
+
+  // Lowest severity a VisionProcessor puts in status.log. Does not affect VP console output.
+  optional SSL_VPConfigLogSeverity log_level = 20 [default = SSL_VP_CONFIG_LOG_SEVERITY_WARNING];
 }
