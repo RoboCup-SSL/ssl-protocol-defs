@@ -185,6 +185,50 @@ message SSL_VPConfigStream {
   optional uint32 stream_port = 4 [default = 10100];
 }
 
+enum SSL_VPConfigRole {
+  SSL_VP_CONFIG_ROLE_UNKNOWN = 0;
+  // Sent periodically by a VisionProcessor with its effective config and status.
+  SSL_VP_CONFIG_ROLE_ANNOUNCE = 1;
+  // Sent by a manager (SSL_SOURCE_VP_MANAGER) to change the config of the VisionProcessor named by instance.
+  SSL_VP_CONFIG_ROLE_COMMAND = 2;
+}
+
+enum SSL_VPConfigCameraState {
+  SSL_VP_CONFIG_CAMERA_STATE_UNKNOWN = 0;
+  // No camera configured (DUMMY driver)
+  SSL_VP_CONFIG_CAMERA_STATE_CLOSED = 1;
+  // Waiting for the configured camera to appear or open
+  SSL_VP_CONFIG_CAMERA_STATE_OPENING = 2;
+  // Camera open and delivering frames
+  SSL_VP_CONFIG_CAMERA_STATE_OPEN = 3;
+  // Camera failed to open or stopped delivering frames
+  SSL_VP_CONFIG_CAMERA_STATE_ERROR = 4;
+}
+
+enum SSL_VPConfigCalibrationState {
+  SSL_VP_CONFIG_CALIBRATION_STATE_UNKNOWN = 0;
+  // No geometry or line corners received yet
+  SSL_VP_CONFIG_CALIBRATION_STATE_UNCALIBRATED = 1;
+  // Geometry calibration in progress
+  SSL_VP_CONFIG_CALIBRATION_STATE_CALIBRATING = 2;
+  // Geometry calibration accepted, detections are being sent
+  SSL_VP_CONFIG_CALIBRATION_STATE_CALIBRATED = 3;
+  // Geometry calibration did not converge. Check line_corners, camera_height and the field geometry.
+  SSL_VP_CONFIG_CALIBRATION_STATE_FAILED = 4;
+}
+
+// State reported by a VisionProcessor. Only set in announcements.
+message SSL_VPConfigStatus {
+  optional SSL_VPConfigCameraState camera_state = 1;
+  optional SSL_VPConfigCalibrationState calibration_state = 2;
+  // Camera frames processed per second
+  optional float fps = 3;
+  // revision of the last applied command. Unset if no command has been applied since startup.
+  optional uint32 applied_revision = 4;
+  // calibrate_request_seq of the last handled recalibration request. Unset if none has been handled since startup.
+  optional uint32 handled_calibrate_request_seq = 5;
+}
+
 message SSL_VPConfig {
   // Persistent human-readable network unique identifier (e.g. hostname or hostname:suffix if multiple VP instances on the same host).
   required string instance = 1;
@@ -211,4 +255,13 @@ message SSL_VPConfig {
 
   optional SSL_VPConfigTracking tracking = 11;
   optional SSL_VPConfigDebug debug = 12;
+
+  // Whether this message is an announcement or a command. Unset = UNKNOWN (older senders), decide by SSL_WrapperPacket.source.
+  optional SSL_VPConfigRole role = 15;
+  // Commands: chosen by the manager, different for each changed config.
+  optional uint32 revision = 16;
+  // Commands: change this value to request a new geometry calibration.
+  optional uint32 calibrate_request_seq = 17;
+  // Status for announcement messages, doesn't apply to command messages
+  optional SSL_VPConfigStatus status = 18;
 }
