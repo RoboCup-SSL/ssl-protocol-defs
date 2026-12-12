@@ -158,16 +158,6 @@ message SSL_VPConfigColor {
   optional VPColor pink = 8;
 }
 
-message SSL_VPConfigNetwork {
-  // Game controller ip address
-  optional string gc_ip = 1 [default = "224.5.23.1"];
-  // Game controller UDP port
-  optional uint32 gc_port = 2 [default = 10003];
-
-  // Vision IP address (port impossible to adjust over network)
-  optional string vision_ip = 3 [default = "224.5.23.2"];
-}
-
 enum SSL_VPConfigStreamType {
   RAW = 0;
   REPROJ_FALSE_COLOR = 1;
@@ -186,6 +176,9 @@ message SSL_VPConfigStream {
 }
 
 message SSL_VPConfig {
+  // reserve fields for removed fields
+  reserved 3, 8, 10;
+
   // Persistent human-readable network unique identifier (e.g. hostname or hostname:suffix if multiple VP instances on the same host).
   required string instance = 1;
   // Corresponding to the camera_id used in SSL_DetectionFrame. Unique per field and implies position on the field:
@@ -195,19 +188,15 @@ message SSL_VPConfig {
   // Configuration for more cams depending on field shape.
   optional uint32 camera_id = 2 [default = 0];
 
-  // Database of SSL game controller team names and robot heights in mm.
-  // If the team broadcasted by the game controller has no entry, the average robot height is used.
-  map<string, float> robot_heights = 3;
+  // Robot height in mm of the teams
+  optional float yellow_bot_height = 13;
+  optional float blue_bot_height = 14;
 
   optional SSL_VPConfigCamera camera = 4;
   optional SSL_VPConfigGeometry geometry = 5;
   optional SSL_VPConfigThresholds thresholds = 6;
   optional SSL_VPConfigColor color = 7;
-  optional SSL_VPConfigNetwork network = 8;
   optional SSL_VPConfigStream stream = 9;
-
-  // Wait for geometry prior to processing frames
-  optional bool wait_for_geometry = 10 [default = false];
 
   optional SSL_VPConfigTracking tracking = 11;
   optional SSL_VPConfigDebug debug = 12;
