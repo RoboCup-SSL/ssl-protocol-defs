@@ -148,16 +148,6 @@ message Colors {
   optional ColorPair pink = 8;
 }
 
-message Network {
-  // Game controller ip address
-  optional string gc_ip = 1 [default = "224.5.23.1"];
-  // Game controller UDP port
-  optional uint32 gc_port = 2 [default = 10003];
-
-  // Vision IP address (port impossible to adjust over network)
-  optional string vision_ip = 3 [default = "224.5.23.2"];
-}
-
 enum StreamType {
   RAW = 0;
   REPROJ_FALSE_COLOR = 1;
@@ -185,19 +175,20 @@ message Config {
   // Configuration for more cams depending on field shape.
   optional uint32 camera_id = 2 [default = 0];
 
-  // Database of SSL game controller team names and robot heights in mm.
-  // If the team broadcasted by the game controller has no entry, the average robot height is used.
-  map<string, float> robot_heights = 3;
+  optional Camera camera = 3;
+  optional Geometry geometry = 4;
+  optional Thresholds thresholds = 5;
+  optional Colors color = 6;
+  optional Stream stream = 7;
+  optional Tracking tracking = 8;
 
-  optional Camera camera = 4;
-  optional Geometry geometry = 5;
-  optional Thresholds thresholds = 6;
-  optional Colors color = 7;
-  optional Network network = 8;
-  optional Stream stream = 9;
+  // Vision destination address. Changing vision_ip or vision_port moves the VisionProcessor to the new address,
+  // for both sending and receiving.
+  optional string vision_ip = 9 [default = "224.5.23.2"];
+  // Unset = the port given at startup
+  optional uint32 vision_port = 10;
 
-  // Wait for geometry prior to processing frames
-  optional bool wait_for_geometry = 10 [default = false];
-
-  optional Tracking tracking = 11;
+  // Robot height in mm of the teams
+  optional float yellow_bot_height = 11;
+  optional float blue_bot_height = 12;
 }
