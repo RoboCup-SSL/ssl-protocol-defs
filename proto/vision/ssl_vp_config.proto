@@ -181,6 +181,29 @@ enum CalibrationState {
   CALIBRATED = 2;
 }
 
+// In increasing order, so a receiver can filter with severity >= a level.
+enum LogSeverity {
+  SEVERITY_UNKNOWN = 0;
+  // Detail for developers, e.g. intermediate calibration results
+  SEVERITY_DEBUG = 1;
+  // Normal operation worth noting, e.g. the camera opened or a command was applied
+  SEVERITY_INFO = 2;
+  // Degraded but working, e.g. dropped frames or an unsupported camera setting
+  SEVERITY_WARNING = 3;
+  // A function failed, e.g. the camera could not be opened
+  SEVERITY_ERROR = 4;
+}
+
+message LogEntry {
+  // Increases by one with each new entry since status.start_time.
+  optional uint32 seq = 1;
+  // Unix timestamp in [seconds], on the VisionProcessor's clock.
+  optional double timestamp = 2;
+  optional LogSeverity severity = 3;
+  // Human-readable detail. Repeats of the same message may be merged into one entry, with the count in the text.
+  optional string message = 4;
+}
+
 // State reported by a VisionProcessor. Only set in announcements.
 message Status {
   optional CalibrationState calibration_state = 1;
@@ -188,6 +211,11 @@ message Status {
   optional uint32 applied_revision = 2;
   // calibrate_request_seq of the last handled recalibration request. Unset if none has been handled since startup.
   optional uint32 handled_calibrate_request_seq = 3;
+
+  // Unix timestamp in [seconds] at which this VisionProcessor started. Changes on every restart, which restarts log seq.
+  optional double start_time = 4;
+  // The most recent log entries, oldest first.
+  repeated LogEntry log = 5;
 }
 
 message Config {
@@ -229,4 +257,7 @@ message Config {
   // Send detection frames. Disable to take this camera's field segment out of vision while keeping the camera
   // open and the stream running.
   optional bool send_detections = 17 [default = true];
+
+  // Lowest severity a VisionProcessor puts in status.log. Does not affect VP console output.
+  optional LogSeverity log_level = 18 [default = SEVERITY_WARNING];
 }
