@@ -165,6 +165,31 @@ message Stream {
   optional uint32 stream_port = 4 [default = 10100];
 }
 
+enum Role {
+  // Sent periodically by a VisionProcessor with its effective config and status.
+  ANNOUNCE = 0;
+  // Sent by a manager (SSL_SOURCE_VP_MANAGER) to change the config of the VisionProcessor named by instance.
+  COMMAND = 1;
+}
+
+enum CalibrationState {
+  // No geometry calibration accepted yet, e.g. geometry or line corners missing
+  UNCALIBRATED = 0;
+  // Geometry calibration started
+  CALIBRATING = 1;
+  // Geometry calibration accepted, detections are being sent
+  CALIBRATED = 2;
+}
+
+// State reported by a VisionProcessor. Only set in announcements.
+message Status {
+  optional CalibrationState calibration_state = 1;
+  // revision of the last applied command. Unset if no command has been applied since startup.
+  optional uint32 applied_revision = 2;
+  // calibrate_request_seq of the last handled recalibration request. Unset if none has been handled since startup.
+  optional uint32 handled_calibrate_request_seq = 3;
+}
+
 message Config {
   // Persistent human-readable network unique identifier (e.g. hostname or hostname:suffix if multiple VP instances on the same host).
   required string instance = 1;
@@ -191,4 +216,17 @@ message Config {
   // Robot height in mm of the teams
   optional float yellow_bot_height = 11;
   optional float blue_bot_height = 12;
+
+  // Whether this message is an announcement or a command. Older VisionProcessors don't set it and only announce.
+  optional Role role = 13 [default = ANNOUNCE];
+  // Commands: chosen by the manager, different for each changed config.
+  optional uint32 revision = 14;
+  // Commands: change this value to request a new geometry calibration.
+  optional uint32 calibrate_request_seq = 15;
+  // Status for announcement messages, doesn't apply to command messages
+  optional Status status = 16;
+
+  // Send detection frames. Disable to take this camera's field segment out of vision while keeping the camera
+  // open and the stream running.
+  optional bool send_detections = 17 [default = true];
 }
