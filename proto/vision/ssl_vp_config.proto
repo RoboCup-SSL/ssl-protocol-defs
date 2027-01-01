@@ -206,6 +206,27 @@ enum LogSeverity {
   SEVERITY_ERROR = 4;
 }
 
+enum OpenCLDeviceType {
+  DEVICE_TYPE_UNKNOWN = 0;
+  // e.g. PoCL's CPU fallback
+  DEVICE_TYPE_CPU = 1;
+  DEVICE_TYPE_GPU = 2;
+  DEVICE_TYPE_ACCELERATOR = 3;
+}
+
+// An OpenCL device a VisionProcessor can process on.
+message OpenCLDevice {
+  // Stable identifier, unique within this VisionProcessor, to use as Config.opencl_device.
+  // The device UUID if the driver reports one, otherwise "<platform>/<name>".
+  optional string device = 1;
+  // e.g. "Portable Computing Language" (PoCL), "AMD Accelerated Parallel Processing", "NVIDIA CUDA"
+  optional string platform = 2;
+  optional string name = 3;
+  optional OpenCLDeviceType type = 4;
+  // Shares memory with the CPU, e.g. an integrated GPU
+  optional bool integrated = 5;
+}
+
 message LogEntry {
   // Increases by one with each new entry since status.start_time.
   optional uint32 seq = 1;
@@ -233,6 +254,11 @@ message Status {
   repeated CameraDriver drivers = 6;
   // Connected cameras the VisionProcessor can open with these drivers
   repeated CameraDevice devices = 7;
+
+  // OpenCL devices the VisionProcessor can process on
+  repeated OpenCLDevice opencl_devices = 8;
+  // device of the OpenCL device in use.
+  optional string opencl_device = 9;
 }
 
 message Config {
@@ -277,4 +303,8 @@ message Config {
 
   // Lowest severity a VisionProcessor puts in status.log. Does not affect VP console output.
   optional LogSeverity log_level = 18 [default = SEVERITY_WARNING];
+
+  // OpenCL device to process on, as OpenCLDevice.device.
+  // Unset = automatic choice
+  optional string opencl_device = 19;
 }
